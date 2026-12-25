@@ -1,0 +1,38 @@
+name: Cola de revisiones
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      seco:
+        description: Solo decir qué pediría, sin comentar
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: cola
+jobs:
+  pedir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - run: node cola.mjs
+        env:
+          COLA_TOKEN: ${{ secrets.COLA_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          SECO: ${{ inputs.seco || false }}
+      # GitHub apaga los horarios de un repositorio público tras 60 días sin commits.
+      - name: Mantener vivo el horario
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ $(( ($(date +%s) - $(git log -1 --format=%ct)) / 86400 )) -ge 40 ]; then
+            git config user.name "Luis Eduardo Mendoza Menéndez"
+            git config user.email "230786922+cyuxSz@users.noreply.github.com"
+            git commit --allow-empty -m "Mantener vivo el horario"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" HEAD:main
+          fi
