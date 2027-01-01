@@ -64,6 +64,12 @@ console.log(`${cola.length} PR en la cola, ${faltan} sin revisar`);
 if (!turno) { console.log('Nada que pedir.'); process.exit(0); }
 
 const falta = ultimo + HORA - Date.now();
+if (SECO && process.env.COLA_TOKEN) {
+  // Un comentario vacío siempre se rechaza: 422 si la llave puede comentar, 403 o 404 si no.
+  const [r, n] = turno.c.split('#');
+  const e = await api(`/repos/${r}/issues/${n}/comments`, { body: '' }).then(() => 'aceptado', (x) => x.message);
+  console.log(`[seco] permiso para comentar en ${r}: ${e.startsWith('422') ? 'sí' : `no (${e})`}`);
+}
 if (SECO) { console.log(`[seco] sigue ${turno.c} (${turno.head})${falta > 0 ? `, en ${Math.ceil(falta / 60_000)} min` : ', ya'}`); process.exit(0); }
 if (falta > ESPERA_MAX) { console.log(`${turno.c}: faltan ${Math.ceil(falta / 60_000)} min`); process.exit(0); }
 if (falta > 0) await new Promise((ok) => setTimeout(ok, falta));
