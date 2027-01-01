@@ -25,7 +25,7 @@ async function api(ruta, body) {
 
 async function leer(clave) {
   const [repo, n] = clave.split('#'), [owner, name] = repo.split('/');
-  const query = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){state isDraft headRefOid
+  const query = `query($owner:String!,$name:String!,$n:Int!){repository(owner:$owner,name:$name){pullRequest(number:$n){state headRefOid
     commits(last:1){nodes{commit{committedDate}}} reviews(last:50){nodes{author{login} commit{oid}}}
     comments(last:100){nodes{author{login} body createdAt}}}}}`;
   const p = (await api('/graphql', { query, variables: { owner, name, n: Number(n) } })).data.repository.pullRequest;
@@ -33,7 +33,7 @@ async function leer(clave) {
   const limpio = p.comments.nodes.some((c) => esBot(c) && c.body.includes(`"coveredCommitId":"${p.headRefOid}","kind":"reviewed"`));
   const desde = p.commits.nodes[0].commit.committedDate;
   return {
-    abierto: p.state === 'OPEN' && !p.isDraft, head: p.headRefOid.slice(0, 7),
+    abierto: p.state === 'OPEN', head: p.headRefOid.slice(0, 7),
     revisado: limpio || p.reviews.nodes.some((r) => esBot(r) && r.commit?.oid === p.headRefOid),
     intentos: p.comments.nodes.filter((c) => !esBot(c) && PEDIDO.test(c.body) && c.createdAt > desde).length,
   };
