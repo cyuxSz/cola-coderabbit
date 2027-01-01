@@ -9,7 +9,7 @@ const TOKEN = process.env.COLA_TOKEN || process.env.GITHUB_TOKEN;
 const SECO = process.argv.includes('--seco') || process.env.SECO === 'true' || !process.env.COLA_TOKEN;
 const { repos, orden } = JSON.parse(readFileSync(new URL('./orden.json', import.meta.url), 'utf8'));
 const HORA = 61 * 60_000; // con 60 justos, CodeRabbit puede rechazar el pedido por segundos
-const ESPERA_MAX = 31 * 60_000; // el flujo corre cada 30 min: si falta poco, espera aquí
+const ESPERA_MAX = 6 * 60_000; // si falta poco, espera aquí; más gastaría los minutos gratis de un repositorio privado
 const PEDIDO = /^@coderabbitai (full )?review\b/;
 const esBot = (n) => /coderabbit/i.test(n.author?.login || '');
 
