@@ -7,24 +7,31 @@ on:
       seco:
         description: Solo decir qué pediría, sin comentar
         type: boolean
-        default: true
+        default: false
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: cola
 jobs:
   pedir:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - run: node cola.mjs
+      - id: cola
+        run: node cola.mjs
         env:
           COLA_TOKEN: ${{ secrets.COLA_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
           SECO: ${{ inputs.seco || false }}
+      # Un trabajo dura seis horas como mucho: si quedan pendientes, deja lista la siguiente corrida.
+      - if: ${{ !cancelled() && (steps.cola.outputs.sigue == 'si' || failure()) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sleep ${{ steps.cola.outputs.sigue == 'si' && '0' || '600' }}; gh workflow run cola.yml -R "$GITHUB_REPOSITORY"
       # GitHub apaga los horarios de un repositorio público tras 60 días sin commits.
       - name: Mantener vivo el horario
         env:
